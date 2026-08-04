@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>찾차</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F8F8F8; }
+  .center { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: #fff; border-radius: 16px; padding: 32px; text-align: center; max-width: 340px; border: 1px solid #E5E5E5; width: 100%; }
+  .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .card p { font-size: 13px; color: #666; margin-bottom: 16px; }
+  .plate-box { background: #F5F5F5; border-radius: 10px; padding: 14px; }
+  .plate-box .plate { font-size: 18px; font-weight: 700; }
+  .plate-box .model { font-size: 13px; color: #666; margin-top: 2px; }
+  .spinner { width: 32px; height: 32px; border: 3px solid #E5E5E5; border-top-color: #1D9E75; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .page { min-height: 100vh; }
+  .header { background: #1D9E75; padding: 20px 16px; color: #fff; }
+  .logo { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .header-sub { font-size: 13px; opacity: 0.9; }
+  .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+  .plate-card { background: #fff; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 16px; border: 1px solid #E5E5E5; }
+  .plate-label-small { font-size: 12px; color: #666; margin-bottom: 4px; }
+  .plate-big { font-size: 26px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+  .plate-model-big { font-size: 14px; color: #666; }
+
+  .same-spot-btn { width: 100%; background: #E1F5EE; border: 2px solid #1D9E75; border-radius: 14px; padding: 16px; margin-bottom: 16px; cursor: pointer; text-align: left; }
+  .same-spot-title { font-size: 15px; font-weight: 700; color: #0F6E56; margin-bottom: 2px; }
+  .same-spot-desc { font-size: 13px; color: #1D9E75; }
+
+  .divider { text-align: center; margin: 20px 0; }
+  .divider span { font-size: 12px; color: #999; background: #F8F8F8; padding: 0 10px; }
+
+  .section { margin-bottom: 20px; }
+  .section-label { font-size: 12px; font-weight: 600; color: #666; margin-bottom: 8px; text-transform: uppercase; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .option-btn { padding: 12px 0; border-radius: 10px; border: 1px solid #E5E5E5; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .option-btn.active { background: #1D9E75; border-color: #1D9E75; color: #fff; }
+
+  input.spot-input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #E5E5E5; font-size: 16px; }
+  .submit-btn { width: 100%; background: #1D9E75; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .submit-btn:disabled { opacity: 0.6; }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div id="loadingView" class="center">
+  <div class="spinner"></div>
+</div>
+
+<div id="notFoundView" class="center hidden">
+  <div class="card">
+    <div style="font-size:40px;margin-bottom:12px;">⚠️</div>
+    <h2>링크를 찾을 수 없습니다</h2>
+    <p>세차 담당자에게 문의해주세요</p>
+  </div>
+</div>
+
+<div id="submittedView" class="center hidden">
+  <div class="card">
+    <div style="font-size:48px;margin-bottom:12px;">✅</div>
+    <h2>전송 완료!</h2>
+    <p>세차 담당자가 곧 도착할 예정입니다</p>
+    <div class="plate-box">
+      <div class="plate" id="submittedPlate"></div>
+      <div class="model" id="submittedModel"></div>
+    </div>
+  </div>
+</div>
+
+<div id="mainView" class="page hidden">
+  <div class="header">
+    <div class="logo">🚗 찾차</div>
+    <div class="header-sub">오늘 세차 예정입니다</div>
+  </div>
+
+  <div class="content">
+    <div class="plate-card">
+      <div class="plate-label-small">내 차량</div>
+      <div class="plate-big" id="carPlate"></div>
+      <div class="plate-model-big" id="carModel"></div>
+    </div>
+
+    <div id="sameSpotWrap" class="hidden">
+      <button class="same-spot-btn" id="sameSpotBtn">
+        <div class="same-spot-title">지난번과 같은 자리</div>
+        <div class="same-spot-desc" id="sameSpotDesc"></div>
+      </button>
+      <div class="divider"><span>또는 직접 선택</span></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">층수</div>
+      <div class="grid4" id="floorGrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">구역</div>
+      <div class="grid4" id="zoneGrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">자리번호 (선택)</div>
+      <input class="spot-input" id="spotInput" placeholder="예: 7" inputmode="numeric" />
+    </div>
+
+    <button class="submit-btn" id="submitBtn">위치 전송하기</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
